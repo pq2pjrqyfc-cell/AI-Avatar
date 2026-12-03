@@ -17,6 +17,9 @@ function nav(room: Room) {
   return grid.nav;
 }
 
+/** The controller can be replaced mid-action (model rebuild); follow the live one. */
+const live = <T,>(c: T): T => (avatarBus.get() as T | null) ?? c;
+
 function waitFor(pred: () => boolean, timeoutMs = 25000): Promise<boolean> {
   return new Promise((res) => {
     const t0 = performance.now();
@@ -54,13 +57,13 @@ export async function executeWorldIntent(room: Room, a: WorldIntent, cameraPos?:
         path.push(approach.point);
       }
       c.walkPath(path, { approach: approach.point, position: seat.position, facing: seat.facing });
-      const done = await waitFor(() => c.state === 'seated', 40000);
+      const done = await waitFor(() => live(c).state === 'seated', 40000);
       return done ? { ok: true, summary: `Walked to the ${o.name} and sat down.` } : { ok: false, summary: `I tried to sit on the ${o.name} but didn't manage it.` };
     }
     case 'stand': {
       if (c.state !== 'seated' && c.state !== 'sitting-down') return { ok: true, summary: 'Already standing.' };
       c.standUp();
-      const done = await waitFor(() => c.state === 'idle', 15000);
+      const done = await waitFor(() => live(c).state === 'idle', 15000);
       return { ok: done, summary: done ? 'Stood up.' : 'Could not stand up.' };
     }
     case 'goto': {
@@ -70,7 +73,7 @@ export async function executeWorldIntent(room: Room, a: WorldIntent, cameraPos?:
       const path = g.findPath(here, target);
       if (!path) return { ok: false, summary: `I can't find a way to the ${o.name}.` };
       c.walkPath(path);
-      const done = await waitFor(() => c.state === 'idle', 30000);
+      const done = await waitFor(() => live(c).state === 'idle', 30000);
       c.faceTowards({ x: o.footprint.x, z: o.footprint.z });
       return { ok: done, summary: done ? `Walked over to the ${o.name}.` : `Couldn't reach the ${o.name}.` };
     }
@@ -82,7 +85,7 @@ export async function executeWorldIntent(room: Room, a: WorldIntent, cameraPos?:
       const path = g.findPath(here, goal);
       if (!path) return { ok: false, summary: 'I can’t get any closer from here.' };
       c.walkPath(path);
-      const done = await waitFor(() => c.state === 'idle', 30000);
+      const done = await waitFor(() => live(c).state === 'idle', 30000);
       c.faceTowards(cam);
       return { ok: done, summary: done ? 'Walked closer to you.' : 'Could not come closer.' };
     }
@@ -113,7 +116,7 @@ export async function walkToPoint(room: Room, p: Vec2): Promise<ActionResult> {
   const path = goal && g.findPath({ x: c.root.position.x, z: c.root.position.z }, goal);
   if (!path) return { ok: false, summary: "I can't get there from here." };
   c.walkPath(path);
-  const done = await waitFor(() => c.state === 'idle', 30000);
+  const done = await waitFor(() => live(c).state === 'idle', 30000);
   return { ok: done, summary: done ? 'Walked there.' : "Couldn't get there." };
 }
 
@@ -128,3 +131,34 @@ export function confirmation(r: ActionResult): string {
   };
   return map[r.summary] ?? `Done – ${r.summary.charAt(0).toLowerCase()}${r.summary.slice(1)}`;
 }
+
+const DA_OBJ: Record<string, string> = { sofa: 'sofaen', armchair: 'lænestolen', 'coffee table': 'sofabordet', 'floor lamp': 'standerlampen', plant: 'planten', bookshelf: 'reolen', window: 'vinduet' };
+const da = (o: string) => DA_OBJ[o] ?? o;
+
+/** Danish version of an action result, for replies when the user writes Danish. */
+export function confirmationDa(r: ActionResult): string {
+  const s = r.summary;
+  const rules: [RegExp, (m: RegExpMatchArray) => string][] = [
+    [/^Walked to the (.+) and sat down\.$/, (m) => `Så, nu sidder jeg i ${da(m[1])}.`],
+    [/^I tried to sit on the (.+) but didn't manage it\.$/, (m) => `Jeg prøvede at sætte mig i ${da(m[1])}, men det lykkedes ikke.`],
+    [/^There is no (.+) I can sit on here\.$/, () => 'Der er ikke noget her, jeg kan sætte mig på.'],
+    [/^Already standing\.$/, () => 'Jeg står allerede op.'],
+    [/^Stood up\.$/, () => 'Sådan, nu står jeg op igen.'],
+    [/^Could not stand up\.$/, () => 'Jeg kunne ikke rejse mig.'],
+    [/^I can't see an? (.+?)(?: here)?\.$/, (m) => `Jeg kan ikke se ${da(m[1])} her.`],
+    [/^I can't find a way to the (.+)\.$/, (m) => `Jeg kan ikke finde vej hen til ${da(m[1])}.`],
+    [/^Walked over to the (.+)\.$/, (m) => `Jeg er gået hen til ${da(m[1])}.`],
+    [/^Couldn't reach the (.+)\.$/, (m) => `Jeg kunne ikke nå hen til ${da(m[1])}.`],
+    [/^Walked closer to you\.$/, () => 'Her er jeg – lidt tættere på dig.'],
+    [/^(?:Could not come closer\.|I can’t get any closer from here\.)$/, () => 'Jeg kan ikke komme tættere på herfra.'],
+    [/^Looked at the (.+)\.$/, (m) => `Jeg kigger på ${da(m[1])}.`],
+    [/^I can only wave while standing\.$/, () => 'Jeg kan kun vinke, når jeg står op.'],
+    [/^Waved\.$/, () => 'Hej med dig! 👋'],
+    [/^Stopped\.$/, () => 'Okay, jeg bliver her.'],
+    [/^The 3D character is not loaded yet\.$/, () => '3D-figuren er ikke indlæst endnu.'],
+    [/^There isn't enough room in front of the (.+)\.$/, (m) => `Der er ikke plads nok foran ${da(m[1])}.`],
+  ];
+  for (const [re, f] of rules) { const m = s.match(re); if (m) return f(m); }
+  return r.ok ? `Klaret – ${s}` : s;
+}
+

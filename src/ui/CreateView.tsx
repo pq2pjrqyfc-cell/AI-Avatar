@@ -204,7 +204,7 @@ function Skin({ draft, set }: P) {
             {e.shades.map((s) => <button key={s} className={`swatch ${a.eyeColor === s ? 'on' : ''}`} style={{ background: s, width: 28, height: 28 }} aria-label={`${e.name} ${s}`} onClick={() => set((c) => { c.appearance.eyeColor = s; })} />)}
           </div>
         ))}
-        <div className="notice">Saved to the character, but not yet visible: the current Meshy model has painted eyes without separate eyeball meshes. Eye colour will render once the eye asset is produced (see Known issues).</div>
+        <p className="muted small">Shown on the 3D model by re-colouring the iris in the Meshy texture (the eyes are painted, not separate eyeballs).</p>
       </div>
     </div>
   );
@@ -222,7 +222,7 @@ function Hair({ draft, set }: P) {
   return (
     <div style={{ marginTop: 10 }}>
       <LookPicker draft={draft} set={set} />
-      <div className="notice">Hair is part of each look's 3D model ({base.look?.hairstyleId ?? 'built in'}). The 100 styles below are complete designs with Meshy production prompts; the ones without a 3D asset are saved as preferences and are not shown on the model yet.</div>
+      <div className="notice">The haircut comes from the chosen look above ({base.look?.hairstyleId ?? 'built in'}); hair colour below is applied to it live. The 100 styles in the list are saved as a preference and Meshy designs – a style is only shown once it has its own 3D model.</div>
       <div className="card">
         <div className="row spread"><b>{cur?.name ?? h.styleId}</b>{cur?.assetId ? <span className="tag ok">3D ready</span> : <span className="tag off">Not generated</span>}</div>
         <div className="tabs" style={{ marginTop: 8 }}>
@@ -243,6 +243,7 @@ function Hair({ draft, set }: P) {
       <div className="card">
         <b>Colour</b>
         <div className="swatches" style={{ marginTop: 8 }}>
+          <button className={`chip ${!h.color ? 'on' : ''}`} onClick={() => set((x) => { x.appearance.hair.color = ''; })}>Model's own</button>
           {HAIR_COLORS.map((c) => <button key={c} className={`swatch ${h.color === c ? 'on' : ''}`} style={{ background: c }} aria-label={`Hair colour ${c}`} onClick={() => set((x) => { x.appearance.hair.color = c; })} />)}
         </div>
         <Slider label="Length" value={h.length} onChange={(v) => set((c) => { c.appearance.hair.length = v; })} />
@@ -334,7 +335,7 @@ function Voice({ draft, set }: P) {
   useEffect(() => { void browserTts.voices(v.lang).then(setVoices); }, [v.lang]);
   const preview = () => {
     const p = effectivePersonality(draft.personality, draft.personalityDrift);
-    browserTts.speak(`Hi, I'm ${draft.name || 'your new character'}. I'm an AI, and this is how I sound.`, v, prosodyBias(p));
+    browserTts.speak(v.lang.startsWith('da') ? `Hej, jeg hedder ${draft.name || 'din nye figur'}. Jeg er en AI, og sådan lyder jeg.` : `Hi, I'm ${draft.name || 'your new character'}. I'm an AI, and this is how I sound.`, v, prosodyBias(p));
   };
   return (
     <div className="card" style={{ marginTop: 10 }}>

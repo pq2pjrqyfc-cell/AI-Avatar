@@ -10,3 +10,4 @@ meshy_output
 test-results
 playwright-report
 coverage
+e2e-report/

@@ -131,7 +131,7 @@ export function localSummary(messages: ChatMessage[]): string {
 // ---------- extraction of personal facts ----------
 
 const PATTERNS: { re: RegExp; category: string; fmt: (m: RegExpMatchArray) => string }[] = [
-  { re: /\bmy name is ([\p{L} '-]{2,40})/iu, category: 'fact', fmt: (m) => `The user's name is ${m[1].trim()}.` },
+  { re: /\bmy name is ([\p{L}'-]{2,30}(?: (?!(?:and|but|og|men|jeg|i)(?:\s|$))[\p{L}'-]{2,30})?)(?=$|\s*[.,!?]|\s+(?:and|but|og|men|jeg|i)(?:\s|$))/iu, category: 'fact', fmt: (m) => `The user's name is ${m[1].trim()}.` },
   { re: /\bi (?:really )?(?:like|love|enjoy) ([^.!?]{3,80})/i, category: 'interest', fmt: (m) => `The user likes ${m[1].trim()}.` },
   { re: /\bi (?:don't|do not|hate|dislike) (?:like )?([^.!?]{3,80})/i, category: 'preference', fmt: (m) => `The user dislikes ${m[1].trim()}.` },
   { re: /\bi prefer ([^.!?]{3,80})/i, category: 'preference', fmt: (m) => `The user prefers ${m[1].trim()}.` },
@@ -140,6 +140,17 @@ const PATTERNS: { re: RegExp; category: string; fmt: (m: RegExpMatchArray) => st
   { re: /\bi work as (?:an? )?([^.!?]{3,60})/i, category: 'fact', fmt: (m) => `The user works as ${m[1].trim()}.` },
   { re: /\bi usually ([^.!?]{3,100})/i, category: 'habit', fmt: (m) => `The user usually ${m[1].trim()}.` },
   { re: /\b(?:please )?remember (?:that )?([^.!?]{3,140})/i, category: 'fact', fmt: (m) => `${m[1].trim().replace(/^i /i, 'The user ')}.` },
+  { re: /\bi live in ([^.!?,]{2,60})/i, category: 'fact', fmt: (m) => `The user lives in ${m[1].trim()}.` },
+  // Danish
+  { re: /(?:^|[^\p{L}])(?:jeg hedder|mit navn er) ([\p{L}'-]{2,30}(?: (?!(?:and|but|og|men|jeg|i)(?:\s|$))[\p{L}'-]{2,30})?)(?=$|\s*[.,!?]|\s+(?:and|but|og|men|jeg|i)(?:\s|$))/iu, category: 'fact', fmt: (m) => `The user's name is ${m[1].trim()}.` },
+  { re: /(?:^|[^\p{L}])jeg (?:kan (?:godt |rigtig godt )?lide|elsker|nyder) ([^.!?]{3,80})/iu, category: 'interest', fmt: (m) => `The user likes ${m[1].trim()} (said in Danish).` },
+  { re: /(?:^|[^\p{L}])jeg (?:kan ikke lide|hader|bryder mig ikke om) ([^.!?]{3,80})/iu, category: 'preference', fmt: (m) => `The user dislikes ${m[1].trim()} (said in Danish).` },
+  { re: /(?:^|[^\p{L}])jeg foretrækker ([^.!?]{3,80})/iu, category: 'preference', fmt: (m) => `The user prefers ${m[1].trim()} (said in Danish).` },
+  { re: /(?:^|[^\p{L}])mit mål er (?:at )?([^.!?]{3,100})/iu, category: 'goal', fmt: (m) => `The user's goal is: ${m[1].trim()} (said in Danish).` },
+  { re: /(?:^|[^\p{L}])jeg arbejder (?:som|med) ([^.!?]{3,80})/iu, category: 'fact', fmt: (m) => `The user works as/with ${m[1].trim()} (said in Danish).` },
+  { re: /(?:^|[^\p{L}])jeg arbejder på ([^.!?]{3,100})/iu, category: 'project', fmt: (m) => `The user is working on ${m[1].trim()} (said in Danish).` },
+  { re: /(?:^|[^\p{L}])jeg bor i ([^.!?,]{2,60})/iu, category: 'fact', fmt: (m) => `The user lives in ${m[1].trim()}.` },
+  { re: /(?:^|[^\p{L}])husk (?:at )?([^.!?]{3,140})/iu, category: 'fact', fmt: (m) => `${m[1].trim()} (said in Danish).` },
 ];
 
 export function extractPersonalFacts(text: string): { category: string; text: string }[] {

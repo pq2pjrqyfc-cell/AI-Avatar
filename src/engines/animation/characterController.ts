@@ -39,6 +39,8 @@ type State = 'idle' | 'walking' | 'sitting-down' | 'seated' | 'standing-up';
 
 export interface SitTarget { approach: Vec2; position: Vec2; facing: number }
 
+export interface ControllerSnapshot { x: number; z: number; heading: number; state: string; path: Vec2[]; pendingSit?: SitTarget; at: number }
+
 export interface ControllerOptions {
   onStateChange?(s: State): void;
   onArrive?(): void;
@@ -127,6 +129,27 @@ export class CharacterController {
   private setState(s: State) {
     this.state = s;
     this.opts.onStateChange?.(s);
+  }
+
+  /** State to carry over when the 3D model is rebuilt (quality or look change). */
+  snapshot(): ControllerSnapshot {
+    return { x: this.root.position.x, z: this.root.position.z, heading: this.heading, state: this.state, path: [...this.path], pendingSit: this.pendingSit, at: performance.now() };
+  }
+
+  /** Continue from a snapshot taken on the previous controller. */
+  restore(s: ControllerSnapshot) {
+    this.root.position.x = s.x;
+    this.root.position.z = s.z;
+    this.heading = s.heading;
+    this.root.rotation.y = s.heading;
+    if (s.state === 'seated' || s.state === 'sitting-down') {
+      this.setState('seated');
+      this.play('sit_idle', 0.01);
+    } else if (s.state === 'walking' && s.path.length) {
+      this.walkPath([{ x: s.x, z: s.z }, ...s.path], s.pendingSit);
+    } else if (s.pendingSit && s.state === 'walking') {
+      this.walkPath([{ x: s.x, z: s.z }], s.pendingSit);
+    }
   }
 
   /** Walk along a path (world XZ). */

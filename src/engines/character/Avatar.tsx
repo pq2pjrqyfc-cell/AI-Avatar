@@ -15,7 +15,7 @@ import { installFaceRig, applyFaceProfile } from './faceRig';
 import { createBodyRig } from './bodyRig';
 import { resolveFace } from '../customization/faceProfiles';
 import { CharacterController, type ControllerOptions } from '../animation/characterController';
-import { skinTargetColor, upgradeSkinMaterial, type SkinUniforms } from './skinMaterial';
+import { computeRegions, skinTargetColor, upgradeSkinMaterial, type SkinUniforms } from './skinMaterial';
 import { avatarBus } from './avatarBus';
 
 export type Lod = 'mobile' | 'high' | 'ultra';
@@ -54,6 +54,8 @@ export function Avatar({ appearance, lod, position = [0, 0, 0], rotationY = 0, s
     const { material, uniforms } = upgradeSkinMaterial(mesh.material as THREE.MeshStandardMaterial, q);
     mesh.material = material;
     const faceRig = installFaceRig(mesh, asset.faceCalibration);
+    const regions = faceRig ? computeRegions(mesh, faceRig.frame, asset.faceCalibration) : {};
+    if (!faceRig) mesh.geometry.setAttribute('aRegion', new THREE.BufferAttribute(new Float32Array(mesh.geometry.getAttribute('position').count * 2), 2));
     // Normalise: feet on the floor, centred.
     const holder = new THREE.Group();
     holder.add(root);
@@ -71,7 +73,7 @@ export function Avatar({ appearance, lod, position = [0, 0, 0], rotationY = 0, s
       const clip = animGltfs[i]?.animations[0];
       if (clip) clips[a.id] = clip;
     });
-    return { holder, mesh, faceRig, bodyRig, clips, uniforms };
+    return { holder, mesh, faceRig, bodyRig, clips, uniforms, hairSource: regions.hairSource };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gltf, animGltfs, lod]);
 
@@ -84,11 +86,18 @@ export function Avatar({ appearance, lod, position = [0, 0, 0], rotationY = 0, s
     const c = new CharacterController(built.holder, built.mesh, built.clips, built.faceRig, built.bodyRig, controllerOptions);
     ctrl.current = c;
     uniforms.current = built.uniforms;
-    if (registerAsActive) avatarBus.set(c);
+    if (registerAsActive) {
+      // A rebuild (auto quality step, look change) must not teleport her back
+      // to the spawn point or cancel what she is doing.
+      const h = avatarBus.handoff;
+      if (h && performance.now() - h.at < 4000) c.restore(h);
+      avatarBus.handoff = null;
+      avatarBus.set(c);
+    }
     onReady?.(c);
     return () => {
+      if (registerAsActive && avatarBus.get() === c) { avatarBus.handoff = c.snapshot(); avatarBus.set(null); }
       c.dispose();
-      if (registerAsActive && avatarBus.get() === c) avatarBus.set(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [built]);
@@ -104,7 +113,13 @@ export function Avatar({ appearance, lod, position = [0, 0, 0], rotationY = 0, s
     u.uSkinSource.value.set(asset.skinSource ?? '#d8ad92');
     u.uSkinAmount.value = 1;
     u.uFreckles.value = appearance.freckles / 100;
-  }, [built, appearance.skinTone, appearance.skinLightness, appearance.undertone, appearance.freckles, asset.skinSource]);
+    // Hair and eye colour (shader recolour of the Meshy texture).
+    if (built.hairSource) u.uHairSource.value.copy(built.hairSource);
+    u.uHairTarget.value.set(appearance.hair.color || '#000000');
+    u.uHairAmount.value = built.hairSource && appearance.hair.color ? 1 : 0;
+    u.uEyeTarget.value.set(appearance.eyeColor || '#4a7fb5');
+    u.uEyeAmount.value = appearance.eyeColor && built.faceRig ? 0.9 : 0;
+  }, [built, appearance.skinTone, appearance.skinLightness, appearance.undertone, appearance.freckles, appearance.hair.color, appearance.eyeColor, asset.skinSource]);
 
   useEffect(() => {
     if (ctrl.current) {

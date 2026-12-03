@@ -1,14 +1,15 @@
 {
   "name": "ai-woman",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc -b --noEmit"
+    "typecheck": "tsc -b --noEmit",
+    "e2e": "node scripts/e2e-full.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

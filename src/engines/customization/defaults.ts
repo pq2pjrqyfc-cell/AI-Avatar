@@ -70,7 +70,7 @@ export function newCharacter(name = 'Aria'): Character {
     personality: defaultPersonality(),
     personalityDrift: {},
     voice: {
-      provider: 'browser', lang: 'en-US', pitch: 55, depth: 45, rate: 50, warmth: 65,
+      provider: 'browser', lang: deviceLang(), pitch: 55, depth: 45, rate: 50, warmth: 65,
       energy: 50, expressiveness: 60, formality: 40, style: 'conversational',
     },
     wardrobe: { garments: [], outfits: [] },
@@ -83,3 +83,10 @@ export function newCharacter(name = 'Aria'): Character {
 export function snapshot(c: Character): CharacterSnapshot {
   return structuredClone({ name: c.name, appearance: c.appearance, personality: c.personality, voice: c.voice });
 }
+
+/** Danish devices start with a Danish voice and Danish speech recognition. */
+export function deviceLang(): string {
+  const l = typeof navigator !== 'undefined' ? navigator.language ?? '' : '';
+  return /^da\b/i.test(l) ? 'da-DK' : 'en-US';
+}
+

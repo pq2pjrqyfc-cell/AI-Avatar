@@ -18,6 +18,8 @@ export function FaceLab() {
     const ch = newCharacter('Lab');
     ch.appearance.faceProfileId = Number(q.get('profile') ?? 1);
     if (q.get('model')) ch.appearance.modelId = q.get('model')!;
+    ch.appearance.hair.color = q.has('hair') ? `#${q.get('hair')}` : '';
+    ch.appearance.eyeColor = q.has('eye') ? `#${q.get('eye')}` : '';
     return ch;
   });
   const view = q.get('view') ?? 'face';

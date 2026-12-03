@@ -8,7 +8,9 @@
 
 ## Visual / 3D limitations of `aiwoman_hero_v1`
 - Hair and clothes are **fused** into each look's body mesh. Changing them means switching to another complete look (3 exist); single garments/hairstyles are not separate meshes yet.
-- Eyes are painted on the head mesh (no eyeballs): eye colour is stored but not rendered; eye movement is head/neck look-at only; blinking is a surface morph.
+- Eyes are painted on the head mesh (no eyeballs): eye colour is a shader recolour of the iris; eye movement is head/neck look-at only; blinking is a surface morph.
+- Hair colour is a shader recolour of each look's hair texture; with very light targets the eyebrow edges can show a light halo, and strands crossing the eyes may keep a darker patch.
+- The app's own buttons and menus are in English; she understands and answers Danish.
 - No mouth cavity/teeth: lip sync deforms the lips/jaw surface only.
 - Meshy rig has no finger or facial bones: hands animate as a unit.
 - Feet are not IK-locked; walking speed is matched to the walk cycle to minimise sliding.

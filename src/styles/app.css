@@ -111,6 +111,8 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .chat { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 10px 10px; display: flex; flex-direction: column; gap: 8px; z-index: 6; pointer-events: none; }
 .chat > * { pointer-events: auto; }
 .transcript { max-height: 34vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 4px 2px; mask-image: linear-gradient(transparent, #000 18px); }
+.chat > .transcript { pointer-events: none; }
+.transcript > .msg { pointer-events: auto; }
 .msg { max-width: 86%; padding: 9px 12px; border-radius: 16px; font-size: 14.5px; line-height: 1.38; backdrop-filter: blur(14px); white-space: pre-wrap; }
 .msg.user { align-self: flex-end; background: rgba(79,141,255,.28); border: 1px solid rgba(79,141,255,.35); border-bottom-right-radius: 5px; }
 .msg.assistant { align-self: flex-start; background: rgba(22,18,42,.78); border: 1px solid var(--line); border-bottom-left-radius: 5px; }

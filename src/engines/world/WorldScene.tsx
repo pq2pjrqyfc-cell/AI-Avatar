@@ -41,9 +41,16 @@ function Loader() {
 /** Last known viewer (camera) position on the floor plane – used by "come closer". */
 export const viewer = { x: 0, z: 3.4 };
 
-function CameraRig({ mode }: { mode: CameraMode }) {
+/** Free distance from p along dir until the room's walls. */
+function roomRoom(b: { minX: number; minZ: number; maxX: number; maxZ: number }, p: THREE.Vector3, dir: THREE.Vector3) {
+  const tx = dir.x > 1e-4 ? (b.maxX - p.x) / dir.x : dir.x < -1e-4 ? (b.minX - p.x) / dir.x : Infinity;
+  const tz = dir.z > 1e-4 ? (b.maxZ - p.z) / dir.z : dir.z < -1e-4 ? (b.minZ - p.z) / dir.z : Infinity;
+  return Math.min(tx, tz);
+}
+
+function CameraRig({ mode, bounds }: { mode: CameraMode; bounds?: { minX: number; minZ: number; maxX: number; maxZ: number } }) {
   const controls = useRef<OrbitControlsImpl | null>(null);
-  const { camera } = useThree();
+  const { camera, gl, size } = useThree();
   const target = useRef(new THREE.Vector3(0, 1, 0));
   const desired = useRef(new THREE.Vector3(0, 1.1, 3.4));
   useFrame((_, dt) => {
@@ -51,14 +58,28 @@ function CameraRig({ mode }: { mode: CameraMode }) {
     const p = c?.root.position ?? new THREE.Vector3();
     const seated = c?.state === 'seated';
     const headY = seated ? 1.15 : 1.58;
+    if (mode !== 'full') {
+      const pc = camera as THREE.PerspectiveCamera;
+      if (pc.isPerspectiveCamera && pc.fov !== 35) { pc.fov = 35; pc.updateProjectionMatrix(); }
+    }
     if (mode === 'close') {
       target.current.lerp(new THREE.Vector3(p.x, headY - 0.02, p.z), Math.min(1, dt * 4));
       const fwd = new THREE.Vector3(Math.sin(c?.root.rotation.y ?? 0), 0, Math.cos(c?.root.rotation.y ?? 0));
+      if (bounds && roomRoom(bounds, p, fwd) < 0.95) fwd.set(-p.x, 0, -p.z).normalize();
       desired.current.copy(target.current).addScaledVector(fwd, 0.75).add(new THREE.Vector3(0, 0.03, 0));
     } else if (mode === 'full') {
-      target.current.lerp(new THREE.Vector3(p.x, seated ? 0.7 : 0.95, p.z), Math.min(1, dt * 3));
+      // Phone portrait: the chat covers the lower third, so use a wider lens
+      // and aim lower so her whole body sits in the visible upper part.
+      const portrait = size.width / size.height < 0.8;
+      const pc = camera as THREE.PerspectiveCamera;
+      const fov = portrait ? 50 : 35;
+      if (pc.isPerspectiveCamera && pc.fov !== fov) { pc.fov = fov; pc.updateProjectionMatrix(); }
+      target.current.lerp(new THREE.Vector3(p.x, portrait ? (seated ? 0.45 : 0.62) : seated ? 0.7 : 0.95, p.z), Math.min(1, dt * 3));
       const fwd = new THREE.Vector3(Math.sin(c?.root.rotation.y ?? 0), 0, Math.cos(c?.root.rotation.y ?? 0));
-      desired.current.copy(target.current).addScaledVector(fwd, 3.1).add(new THREE.Vector3(0, 0.35, 0));
+      // Facing a wall: look at her from the room side instead of through the wall.
+      if (bounds && roomRoom(bounds, p, fwd) < 2.6) fwd.set(-p.x, 0, -p.z).normalize();
+      const dist = bounds ? Math.min(3.1, Math.max(1.2, roomRoom(bounds, p, fwd) - 0.15)) : 3.1;
+      desired.current.copy(target.current).addScaledVector(fwd, dist).add(new THREE.Vector3(0, 0.35, 0));
     }
     if (mode !== 'free') {
       camera.position.lerp(desired.current, Math.min(1, dt * 2.5));
@@ -68,6 +89,17 @@ function CameraRig({ mode }: { mode: CameraMode }) {
     viewer.x = camera.position.x;
     viewer.z = camera.position.z;
   });
+  useEffect(() => {
+    // Read-only projection helper for automated end-to-end tests (`?e2e=1`).
+    if (!/[?&]e2e=1\b/.test(window.location.search)) return;
+    const w = window as unknown as { __project?: (x: number, y: number, z: number) => { x: number; y: number } };
+    w.__project = (x, y, z) => {
+      const v = new THREE.Vector3(x, y, z).project(camera);
+      const r = gl.domElement.getBoundingClientRect();
+      return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+    };
+    return () => { delete w.__project; };
+  }, [camera, gl]);
   return (
     <OrbitControls
       ref={controls as never}
@@ -183,7 +215,7 @@ export function WorldScene(props: Props) {
           gestureAmount={bias.gestureAmount}
         />
       </Suspense>
-      <CameraRig mode={camera} />
+      <CameraRig mode={camera} bounds={room?.bounds} />
       <PerfMonitor show={!!props.showStats} />
     </Canvas>
     </>

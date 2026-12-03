@@ -1,9 +1,28 @@
 # Test report
 
-Date: 2026-12-03 · Version 0.1.0
+Date: 2026-12-03 · Version 0.3.0
+
+## Full end-to-end function test (`npm run e2e`, `scripts/e2e-full.mjs`)
+Playwright, Chromium with SwiftShader, 390×844 phone viewport, fake camera. `/api/chat` is mocked (the real server needs `ANTHROPIC_API_KEY`), both "AI connected" and "no key" (503) are tested. 77 checks across every screen:
+
+| Area | Checks | Result |
+|---|---|---|
+| Create | describe offline (EN + DA), Design with AI, all 9 sections and their controls, voice preview, look picker, approve | pass |
+| Home | 3D load, AI status, 3 camera modes, streamed reply, 8 English + 5 Danish commands (sit sofa/armchair, stand, go to window, come, wave, look), floor tap, object tap menu → sit, personal facts EN/DA, mic, camera gating, camera capture → photo sent with next message, memory questions EN/DA | pass |
+| Settings | quality, AI status, 5 toggles, autonomy, export, notifications | pass |
+| Memory | pending fact, approve, add, edit, search, filters, conversation history, delete | pass |
+| Fashion | wear a look, design garment, outfit + set current, stylist, new look rendered | pass |
+| Fashion | **Generate 3D garment** / **outfit visible on the 3D character** | **fail – needs Meshy credits and a garment route (owner decision)** |
+| World | room plan, object action runs on Home | pass |
+| No API key | clear message, actions still work | pass |
+| Characters / persistence / PWA / stability | second character + switch, history, reload, service worker, no page errors | pass |
+
+First run: 56/77. Bugs found and fixed: Danish commands, memory questions, facts and descriptions not understood; name fact swallowed the rest of the sentence; a model rebuild (Auto quality step or look change) teleported her to the start and cancelled actions started from World; full-body camera cut off her feet on phones and could sit outside the room behind a wall; the empty chat area blocked taps on the floor; hair and eye colour were not visible. Final: 75/77, the 2 remaining are the Fashion garment items above. Some first-run failures were test-script mistakes (wrong selectors), corrected in the script.
+
+Hair/eye recolour was also checked visually on all three looks (original, blonde + green, red + blue).
 
 ## Automated unit tests (vitest + jsdom + fake-indexeddb)
-`npm test` → **5 files, 51 tests, all passing.**
+`npm test` → **6 files, 67 tests, all passing.** (`tests/danish.test.ts` covers Danish commands, facts, descriptions and replies.)
 
 | File | Covers |
 |---|---|

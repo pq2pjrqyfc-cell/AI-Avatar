@@ -13,8 +13,8 @@ import { uid } from '../customization/types';
 import { effectivePersonality, personalityInstructions, type TraitId } from '../personality/traits';
 import { recall, saveMessage, extractPersonalFacts, addMemory, listMemories, deleteMemory } from '../memory/memoryEngine';
 import type { ChatMessage, MemoryRecord } from '../memory/types';
-import { detectIntent } from './intent';
-import { executeWorldIntent, confirmation, type ActionResult } from '../world/worldActions';
+import { detectIntent, looksDanish, looksEnglish } from './intent';
+import { executeWorldIntent, confirmation as confirmationEn, confirmationDa, type ActionResult } from '../world/worldActions';
 import type { Room } from '../world/rooms';
 import { avatarBus } from '../character/avatarBus';
 import type { Expression } from '../animation/characterController';
@@ -43,6 +43,7 @@ export function buildSystemPrompt(c: Character, memories: MemoryRecord[], world:
   const lines = [
     `You are ${c.name}, a digital character in the "AI Woman" app. You are an AI – an artificial intelligence with a 3D body in a virtual home – and you never claim or pretend to be a human or a real person. If asked, say clearly that you are an AI.`,
     `Your visible age is ${c.appearance.age}. You are an adult.`,
+    'Always reply in the language the user writes in (for example Danish when they write Danish).',
     'Speak naturally, like a warm spoken conversation: usually 1–3 short sentences, no lists or markdown unless asked. Your words are read aloud.',
     'Honesty, factual accuracy and safety always come first, whatever your personality settings say. Keep any romance or flirting tasteful and non-explicit.',
     'Never invent memories. Only refer to past conversations or facts about the user listed under "Memories" below; if something is not there, say you don\'t remember.',
@@ -95,6 +96,9 @@ export async function runTurn(ctx: BrainContext, userText: string, cb: TurnCallb
     await addMemory(c.id, 'personal', f.category, f.text, { conversationId: ctx.conversationId, messageId: userMsg.id, quote: userText.slice(0, 200) });
   }
 
+  const isDa = looksDanish(userText) || (c.voice.lang.startsWith('da') && !looksEnglish(userText));
+  const confirmation = isDa ? confirmationDa : confirmationEn;
+  const L = (en: string, daText: string) => (isDa ? daText : en);
   const intent = detectIntent(userText);
   let action: ActionResult | undefined;
   let directReply: string | undefined;
@@ -104,10 +108,10 @@ export async function runTurn(ctx: BrainContext, userText: string, cb: TurnCallb
   } else if (intent.type === 'memory') {
     const all = (await listMemories(c.id)).filter((m) => m.status === 'approved' && m.level === 'personal');
     if (intent.action === 'recall-all') {
-      directReply = all.length ? `Here's what I have saved about you: ${all.slice(0, 8).map((m) => m.text).join(' ')} You can review or delete any of it under Memory.` : "I don't have anything saved about you yet. You can see everything I store under Memory.";
+      directReply = all.length ? L(`Here's what I have saved about you: ${all.slice(0, 8).map((m) => m.text).join(' ')} You can review or delete any of it under Memory.`, `Det her har jeg gemt om dig: ${all.slice(0, 8).map((m) => m.text).join(' ')} Du kan se og slette det hele under Memory.`) : L("I don't have anything saved about you yet. You can see everything I store under Memory.", 'Jeg har ikke gemt noget om dig endnu. Du kan se alt, hvad jeg gemmer, under Memory.');
     } else {
       const last = (await listMemories(c.id)).find((m) => m.source.conversationId === ctx.conversationId);
-      if (last) { await deleteMemory(last.id); directReply = `Okay, I've deleted that: "${last.text}"`; } else directReply = "There's nothing from this conversation saved, so there's nothing to forget.";
+      if (last) { await deleteMemory(last.id); directReply = L(`Okay, I've deleted that: "${last.text}"`, `Okay, det har jeg slettet: "${last.text}"`); } else directReply = L("There's nothing from this conversation saved, so there's nothing to forget.", 'Der er ikke gemt noget fra denne samtale, så der er intet at glemme.');
     }
   }
 
@@ -116,7 +120,7 @@ export async function runTurn(ctx: BrainContext, userText: string, cb: TurnCallb
     reply = directReply;
     cb.onDelta(reply);
   } else if (!ctx.cloudAI) {
-    reply = action ? confirmation(action) : "Cloud AI is switched off in Settings, so I can only carry out actions like sitting, walking or waving right now.";
+    reply = action ? confirmation(action) : L('Cloud AI is switched off in Settings, so I can only carry out actions like sitting, walking or waving right now.', 'Cloud AI er slået fra under Settings, så lige nu kan jeg kun udføre handlinger som at sætte mig, gå eller vinke.');
     cb.onDelta(reply);
   } else {
     const memories = ctx.shareMemory ? await recall(c.id, userText, 6) : [];
@@ -133,11 +137,11 @@ export async function runTurn(ctx: BrainContext, userText: string, cb: TurnCallb
         signal: ctx.signal,
       });
       if (res.status === 503) {
-        reply = action ? confirmation(action) : "My conversation AI isn't connected yet – the app owner needs to add an AI provider key on the server. I can still walk, sit, wave and look around if you ask.";
+        reply = action ? confirmation(action) : L("My conversation AI isn't connected yet – the app owner needs to add an AI provider key on the server. I can still walk, sit, wave and look around if you ask.", 'Min samtale-AI er ikke forbundet endnu – appens ejer skal tilføje en AI-nøgle (ANTHROPIC_API_KEY) på serveren. Jeg kan stadig gå, sætte mig, vinke og kigge rundt, hvis du beder mig om det.');
         cb.onDelta(reply);
       } else if (!res.ok || !res.body) {
         const err = await res.json().catch(() => ({ error: 'Unknown error' }));
-        reply = action ? confirmation(action) : `Sorry, I couldn't reach my AI service (${err.error ?? res.status}).`;
+        reply = action ? confirmation(action) : L(`Sorry, I couldn't reach my AI service (${err.error ?? res.status}).`, `Beklager, jeg kunne ikke få fat i min AI-tjeneste (${err.error ?? res.status}).`);
         cb.onDelta(reply);
       } else {
         const reader = res.body.getReader();
@@ -152,7 +156,7 @@ export async function runTurn(ctx: BrainContext, userText: string, cb: TurnCallb
       }
     } catch (e) {
       if ((e as Error).name === 'AbortError') reply += ' …';
-      else { reply = action ? confirmation(action) : 'Sorry, I lost the connection to my AI service.'; cb.onDelta(reply); }
+      else { reply = action ? confirmation(action) : L('Sorry, I lost the connection to my AI service.', 'Beklager, jeg mistede forbindelsen til min AI-tjeneste.'); cb.onDelta(reply); }
     }
   }
 

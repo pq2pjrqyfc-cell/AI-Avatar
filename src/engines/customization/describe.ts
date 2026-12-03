@@ -31,7 +31,44 @@ const TRAIT_WORDS: [RegExp, TraitId, number][] = [
   [/\bphilosoph|deep thinker\b/, 'intellectualCuriosity', 85], [/\bself-?ironic|self-?deprecating\b/, 'selfIrony', 80],
 ];
 
-export function describeToPatch(text: string): DescribeResult {
+/** Danish words → the English vocabulary below, so Danish descriptions work offline too. */
+const DA_WORDS: [RegExp, string][] = [
+  [/(?:hedder|ved navn|navnet er|navn er|hendes navn er)/g, 'named'],
+  [/(?<![\p{L}])(\d{2})\s*år(?:s|ig)?(?![\p{L}])(?:\s*gammel)?/gu, '$1 years old'],
+  [/i (?:starten|begyndelsen) af (?:tyverne|20'erne)/g, 'early twenties'], [/i (?:slutningen|midten) af (?:tyverne|20'erne)|i tyverne/g, 'in her twenties'],
+  [/i (?:starten|begyndelsen) af (?:trediverne|30'erne)/g, 'early thirties'], [/i trediverne|i 30'erne/g, 'in her thirties'],
+  [/i fyrrerne|i 40'erne/g, 'in her forties'], [/i halvtredserne|i 50'erne/g, 'in her fifties'],
+  [/meget langt/g, 'very long'], [/(?<![\p{L}])langt?(?![\p{L}])/gu, 'long'], [/(?<![\p{L}])kort(?:t)?(?![\p{L}])/gu, 'short'], [/skulderlangt?|mellemlangt?/g, 'medium'],
+  [/krøllet|krøller|krøllede/g, 'curly'], [/bølget|bølgede|bølger/g, 'wavy'], [/glat(?:te)?(?![\p{L}])/gu, 'straight'],
+  [/hestehale/g, 'ponytail'], [/knold(?:en)?|hårknude/g, 'bun'], [/fletninger/g, 'braids'], [/fletning/g, 'braid'], [/pagehår|page(?![\p{L}])/gu, 'bob'],
+  [/(?<![\p{L}])hår(?:et)?(?![\p{L}])/gu, 'hair'], [/øjne(?:ne)?/g, 'eyes'],
+  [/mørkebrun[et]?/g, 'dark brown'], [/lysebrun[et]?/g, 'light brown'], [/kastanjebrun[et]?/g, 'chestnut'], [/rødbrun[et]?/g, 'auburn'],
+  [/(?<![\p{L}])(?:lyst|lyse|blond[et]?|lys)(?![\p{L}])/gu, 'blonde'], [/platinblond[et]?/g, 'platinum'],
+  [/(?<![\p{L}])sort[e]?(?![\p{L}])/gu, 'black'], [/(?<![\p{L}])brun[et]?(?![\p{L}])/gu, 'brown'], [/(?<![\p{L}])rød[te]?(?![\p{L}])|rødhåret/gu, 'red'],
+  [/(?<![\p{L}])grå[t]?(?![\p{L}])/gu, 'grey'], [/sølv/g, 'silver'], [/(?<![\p{L}])hvid[te]?(?![\p{L}])/gu, 'white'],
+  [/(?<![\p{L}])blå[t]?(?![\p{L}])/gu, 'blue'], [/(?<![\p{L}])grøn(?:ne|t)?(?![\p{L}])/gu, 'green'], [/hasselnød(?:de)?(?:brune)?/g, 'hazel'], [/lyserød[et]?/g, 'pink'], [/lilla/g, 'purple'],
+  [/fregne(?:r|t)?/g, 'freckles'], [/bleg|lys hud/g, 'pale'], [/solbrun[et]?|brunet hud/g, 'tanned'], [/mørk hud/g, 'dark skin'],
+  [/atletisk|sportslig|veltrænet/g, 'athletic'], [/kurvet|kurver|yppig/g, 'curvy'], [/slank|spinkel|petite|tynd/g, 'slim'], [/(?<![\p{L}])høj(?![\p{L}])/gu, 'tall'], [/(?<![\p{L}])(?:lav|lille)(?![\p{L}])/gu, 'small'], [/muskuløs|stærk/g, 'muscular'],
+  [/rundt ansigt/g, 'round face'], [/hjerteformet/g, 'heart-shaped'], [/høje kindben/g, 'high cheekbones'], [/ovalt ansigt/g, 'oval face'],
+  [/sjov|humoristisk|vittig/g, 'witty'], [/seriøs/g, 'serious'], [/sarkastisk/g, 'sarcastic'], [/omsorgsfuld|venlig|sød/g, 'kind'], [/empatisk/g, 'empathetic'],
+  [/selvsikker|modig/g, 'confident'], [/genert|stille|introvert/g, 'shy'], [/udadvendt|energisk|livlig/g, 'outgoing'], [/nysgerrig/g, 'curious'], [/kreativ|kunstnerisk/g, 'creative'],
+  [/tålmodig|rolig/g, 'calm'], [/professionel/g, 'professional'], [/klog|intelligent|analytisk/g, 'smart'], [/eventyrlysten/g, 'adventurous'], [/romantisk/g, 'romantic'],
+  [/direkte|ligefrem/g, 'direct'], [/(?<![\p{L}])varm(?![\p{L}])|kærlig/gu, 'warm'], [/flirtende|flirtende/g, 'flirty'], [/selvstændig/g, 'independent'], [/filosofisk/g, 'philosophical'],
+  [/(?:dyb|mørk) stemme/g, 'deep voice'], [/(?:blød|blid|rolig) stemme/g, 'soft voice'],
+];
+
+function translateDanish(text: string): { text: string; danish: boolean } {
+  const danish = /[æøå]/i.test(text) || /(?<![\p{L}])(og|med|hun|hedder|en|der|har)(?![\p{L}])/iu.test(text);
+  if (!danish) return { text, danish };
+  let t = text.toLowerCase();
+  for (const [re, en] of DA_WORDS) t = t.replace(re, en);
+  // Keep the name's capital letter for the name rule.
+  t = t.replace(/named\s+([\p{L}'-]+)/u, (_, n: string) => `named ${n.charAt(0).toUpperCase()}${n.slice(1)}`);
+  return { text: t, danish };
+}
+
+export function describeToPatch(input: string): DescribeResult {
+  const { text, danish } = translateDanish(input);
   const t = text.toLowerCase();
   const notes: string[] = [];
   const ops: ((c: Character) => void)[] = [];
@@ -64,8 +101,8 @@ export function describeToPatch(text: string): DescribeResult {
   const eye = EYE_COLORS.find((e) => new RegExp(`\\b${e.name.toLowerCase()}(?:[- ]eyed| eyes)\\b`).test(t)) ?? (/\bhazel eyes\b/.test(t) ? EYE_COLORS[2] : undefined);
   if (eye) { ops.push((c) => { c.appearance.eyeColor = eye.shades[1]; }); notes.push(`Eyes: ${eye.name}`); }
 
-  const hairColor = Object.keys(HAIR_COLORS).sort((x, y) => y.length - x.length).find((k) => new RegExp(`\\b${k}(?:[- ]haired| hair)\\b`).test(t) || (k === 'blonde' && /\bblonde?\b/.test(t)) || (k === 'red' && /\bredhead\b/.test(t)));
-  const length = /\bpixie\b/.test(t) ? 'pixie' : /\bbob\b/.test(t) ? 'bob' : /\bvery long\b/.test(t) ? 'very long' : /\blong hair|long [a-z]+ hair\b/.test(t) ? 'long' : /\bshort hair|short [a-z]+ hair\b/.test(t) ? 'short' : /\b(shoulder|medium)\b/.test(t) ? 'medium' : undefined;
+  const hairColor = Object.keys(HAIR_COLORS).sort((x, y) => y.length - x.length).find((k) => new RegExp(`\\b${k}(?:[- ]haired|(?: [a-z]+){0,2} hair)\\b`).test(t) || (k === 'blonde' && /\bblonde?\b/.test(t)) || (k === 'red' && /\bredhead\b/.test(t)));
+  const length = /\bpixie\b/.test(t) ? 'pixie' : /\bbob\b/.test(t) ? 'bob' : /\bvery long\b/.test(t) ? 'very long' : /\blong(?: [a-z]+){0,2} hair\b/.test(t) ? 'long' : /\bshort(?: [a-z]+){0,2} hair\b/.test(t) ? 'short' : /\b(shoulder|medium)\b/.test(t) ? 'medium' : undefined;
   const texture = /\bcoily|afro|kinky\b/.test(t) ? 'coily' : /\bcurl/.test(t) ? 'curly' : /\bwav/.test(t) ? 'wavy' : /\bstraight\b/.test(t) ? 'straight' : undefined;
   const form = /\bponytail\b/.test(t) ? 'ponytail' : /\bbun\b/.test(t) ? 'low bun' : /\bbraids\b/.test(t) ? 'two braids' : /\bbraid\b/.test(t) ? 'braid' : undefined;
   if (length || texture || form) {
@@ -96,6 +133,7 @@ export function describeToPatch(text: string): DescribeResult {
 
   for (const [re, id, v] of TRAIT_WORDS) if (re.test(t)) { ops.push((c) => { c.personality[id] = v; }); notes.push(`Personality: ${id} ${v}`); }
 
+  if (danish) ops.push((c) => { c.voice.lang = 'da-DK'; c.voice.voiceName = undefined; });
   if (/\b(british|english accent)\b/.test(t)) ops.push((c) => { c.voice.lang = 'en-GB'; });
   if (/\b(australian)\b/.test(t)) ops.push((c) => { c.voice.lang = 'en-AU'; });
   if (/\b(deep|low) voice\b/.test(t)) ops.push((c) => { c.voice.depth = 75; c.voice.pitch = 35; });
