@@ -4,13 +4,40 @@
  * Tapping an object opens its contextual action menu.
  */
 import { useMemo } from 'react';
+import * as THREE from 'three';
+import { useGLTF } from '@react-three/drei';
+import { propAsset } from '../assets/registry';
 import type { ThreeEvent } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import type { WorldObject } from './rooms';
 
 interface Props { object: WorldObject; onTap?(o: WorldObject, screen: { x: number; y: number }): void }
 
+/** A Meshy furniture asset fitted to the object's footprint and height. */
+function AssetModel({ o, url }: { o: WorldObject; url: string }) {
+  const { scene } = useGLTF(url);
+  const fitted = useMemo(() => {
+    const model = scene.clone(true);
+    model.traverse((m) => { if ((m as THREE.Mesh).isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+    const turn = new THREE.Group();
+    turn.rotation.y = o.modelYaw ?? 0;
+    turn.add(model);
+    const fit = new THREE.Group();
+    fit.add(turn);
+    fit.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(fit);
+    const size = box.getSize(new THREE.Vector3());
+    const { w, d } = o.footprint;
+    fit.scale.set(w / size.x, o.height / size.y, d / size.z);
+    const c = box.getCenter(new THREE.Vector3());
+    turn.position.set(-c.x, -box.min.y, -c.z);
+    return fit;
+  }, [scene, o]);
+  return <primitive object={fitted} />;
+}
+
 export function FurnitureMesh({ object: o, onTap }: Props) {
+  const asset = propAsset(o.assetId);
   const { x, z, w, d, rot = 0 } = o.footprint;
   const tap = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -101,7 +128,8 @@ export function FurnitureMesh({ object: o, onTap }: Props) {
   }, [o, w, d]);
   return (
     <group position={[x, 0, z]} rotation-y={rot} onClick={tap} name={o.id}>
-      {body}
+      {asset ? <AssetModel o={o} url={asset.url} /> : body}
+      {asset && o.kind === 'lamp' && <pointLight position={[0, o.height - 0.1, 0]} intensity={0.8} distance={4} color="#ffd9a0" />}
     </group>
   );
 }

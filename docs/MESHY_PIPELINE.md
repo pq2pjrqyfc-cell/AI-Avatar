@@ -32,9 +32,20 @@ Hair was kept tight (low bun) and clothes fitted on purpose so the auto-rig defo
 | Rig | `01a23c78-784f-7087-81a2-f1815c6722a1` |
 
 ## Credits
-About 94 credits used for the hero (concept, 3D, rig, animations). Balance on 2026-12-03: **1,920**. Further generation is paused until the owner approves spend.
+| Batch | Credits |
+|---|---|
+| Hero: concept 9, image-to-3D 35, rig 5, 15 animations × 3 | 94 |
+| Batch 2 (approved ≈250): 5 furniture × (preview 20 + refine 10) | 150 |
+| Batch 2: 2 looks × (image-to-image 9 + image-to-3D 35 + remesh 5 + rig 5) | 108 |
+| **Balance after batch 2 (2026-12-03)** | **1,662** |
+
+## Batch 2 (2026-12-03)
+- **Furniture**: `text-to-3d` preview → refine (2K PBR), then `scripts/optimize-prop.mjs` (≈40k triangles, 1K WebP). Fitted to each object's footprint in `Furniture.tsx`.
+- **Looks**: `image-to-image` (nano-banana-pro) on the hero concept with "keep exactly the same woman … change only her hair and clothes" → `image-to-3d` ultra 4K → `remesh` to 240k triangles (rigging limit 380k) → auto-rig (same 24-bone skeleton) → `scripts/optimize-character.mjs` LODs. Hero animation clips are reused unchanged. Skin reference colour per look measured with `scripts/measure-skin.mjs`.
+
 
 ## Planned assets (prompts ready, not generated)
+- **More looks**: same route as batch 2, ≈54 credits each.
 - **Hair**: 100 styles in `src/engines/customization/hairstyles.ts` (`meshyPrompt`), generated as separate hair meshes fitted to the hero head, then skinned to `Head`.
 - **Eyes & mouth interior**: eyeball meshes (for eye colour and gaze) and teeth/tongue cavity.
 - **Garments**: from Fashion Studio designs (`garmentPrompt()`), A-pose fitted, weight-transferred to the hero skeleton.

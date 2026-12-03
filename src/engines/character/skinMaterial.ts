@@ -61,7 +61,8 @@ float skinHash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453
   vec3 c = diffuseColor.rgb;
   float lum = dot(c, vec3(0.299, 0.587, 0.114));
   float chroma = c.r - c.b;
-  float mask = smoothstep(0.04, 0.12, chroma) * smoothstep(0.18, 0.3, lum) * step(c.b, c.g + 0.02) * step(c.g, c.r + 0.02);
+  // hue gate (b/r) keeps cream/beige fabrics out of the skin mask
+  float mask = smoothstep(0.04, 0.12, chroma) * smoothstep(0.18, 0.3, lum) * step(c.b, c.g + 0.02) * step(c.g, c.r + 0.02) * (1.0 - smoothstep(0.58, 0.66, c.b / max(c.r, 0.01)));
   vec3 ratio = uSkinTarget / max(uSkinSource, vec3(0.05));
   diffuseColor.rgb = mix(c, clamp(c * ratio, 0.0, 1.0), mask * uSkinAmount);
   #ifdef USE_MAP

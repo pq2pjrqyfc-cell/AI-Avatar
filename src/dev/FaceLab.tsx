@@ -17,6 +17,7 @@ export function FaceLab() {
   const [c] = useState(() => {
     const ch = newCharacter('Lab');
     ch.appearance.faceProfileId = Number(q.get('profile') ?? 1);
+    if (q.get('model')) ch.appearance.modelId = q.get('model')!;
     return ch;
   });
   const view = q.get('view') ?? 'face';

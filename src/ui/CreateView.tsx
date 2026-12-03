@@ -15,7 +15,7 @@ import { TRAITS, PERSONALITY_PRESETS, effectivePersonality, prosodyBias } from '
 import { heightCm } from '../engines/character/bodyRig';
 import { browserTts } from '../engines/voice/tts';
 import { SpeechInput, sttSupported } from '../engines/voice/stt';
-import { characterAsset } from '../engines/assets/registry';
+import { characterAsset, CHARACTER_ASSETS } from '../engines/assets/registry';
 import { Slider, useQuality } from './common';
 
 type Section = 'describe' | 'identity' | 'face' | 'skin' | 'hair' | 'body' | 'personality' | 'voice' | 'history';
@@ -221,7 +221,8 @@ function Hair({ draft, set }: P) {
   const base = characterAsset(draft.appearance.modelId);
   return (
     <div style={{ marginTop: 10 }}>
-      <div className="notice">The {base.name} model has its hair (a low bun) fused into the body mesh. The 100 styles below are fully specified designs with Meshy production prompts, but none has been generated as a separate 3D hair asset yet, so the model keeps its built-in hair. Generating hair assets costs Meshy credits and needs approval.</div>
+      <LookPicker draft={draft} set={set} />
+      <div className="notice">Hair is part of each look's 3D model ({base.look?.hairstyleId ?? 'built in'}). The 100 styles below are complete designs with Meshy production prompts; the ones without a 3D asset are saved as preferences and are not shown on the model yet.</div>
       <div className="card">
         <div className="row spread"><b>{cur?.name ?? h.styleId}</b>{cur?.assetId ? <span className="tag ok">3D ready</span> : <span className="tag off">Not generated</span>}</div>
         <div className="tabs" style={{ marginTop: 8 }}>
@@ -252,6 +253,23 @@ function Hair({ draft, set }: P) {
         <div className="row"><span className="muted small">Parting</span>{(['left', 'center', 'right', 'none'] as const).map((p) => <button key={p} className={`chip ${h.part === p ? 'on' : ''}`} onClick={() => set((c) => { c.appearance.hair.part = p; })}>{p}</button>)}</div>
         <p className="muted small">These settings are stored and will drive the hair asset once generated.</p>
       </div>
+    </div>
+  );
+}
+
+export function LookPicker({ draft, set }: P) {
+  return (
+    <div className="card">
+      <b>Look – hair & outfit on the 3D model</b>
+      <div className="grid" style={{ marginTop: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))' }}>
+        {CHARACTER_ASSETS.map((a) => (
+          <button key={a.id} className={`tile ${draft.appearance.modelId === a.id ? 'on' : ''}`} onClick={() => set((c) => { c.appearance.modelId = a.id; })}>
+            <img src={a.preview} alt="" style={{ width: '100%', aspectRatio: '9 / 14', objectFit: 'cover', objectPosition: 'top', borderRadius: 8, background: '#ccc' }} />
+            <b style={{ marginTop: 4 }}>{a.look?.hairstyleId}</b><span className="muted">{a.look?.outfit}</span>
+          </button>
+        ))}
+      </div>
+      <p className="muted small">Same face and body in every look; your face, skin and body settings apply on top. More looks can be generated with Meshy.</p>
     </div>
   );
 }

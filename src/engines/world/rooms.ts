@@ -29,7 +29,8 @@ export interface WorldObject {
   blocking: boolean;
   seats?: Seat[];
   actions: string[]; // offered when the user taps the object
-  assetId?: string;
+  assetId?: string; // Meshy asset in the registry (FURNITURE_ASSETS)
+  modelYaw?: number; // rotation applied to the asset so its front faces the room
 }
 
 export interface Room {
@@ -51,6 +52,7 @@ const sofa: WorldObject = {
     { id: 'sofa_1_right', approach: { x: 0.55, z: -1.15 }, position: { x: 0.55, z: -2.0 }, facing: 0, height: 0.45 },
   ],
   actions: ['Sit down', 'Move closer', 'Look at sofa', 'Stand up'],
+  assetId: 'furniture_sofa_v1',
 };
 
 export const LIVING_ROOM: Room = {
@@ -62,15 +64,16 @@ export const LIVING_ROOM: Room = {
   spawn: { x: 0, z: 1.0 },
   objects: [
     sofa,
-    { id: 'table_1', name: 'coffee table', kind: 'coffee-table', footprint: { x: 0, z: -0.5, w: 1.1, d: 0.55 }, height: 0.42, color: '#5b4636', blocking: true, actions: ['Move closer', 'Look at coffee table'] },
+    { id: 'table_1', name: 'coffee table', kind: 'coffee-table', footprint: { x: 0, z: -0.5, w: 1.1, d: 0.55 }, height: 0.42, color: '#5b4636', blocking: true, actions: ['Move closer', 'Look at coffee table'], assetId: 'furniture_coffee_table_v1' },
     {
       id: 'armchair_1', name: 'armchair', kind: 'armchair', footprint: { x: 2.2, z: -0.6, w: 0.85, d: 0.85, rot: -Math.PI / 2.4 }, height: 0.9, color: '#8b6f9c', blocking: true,
       seats: [{ id: 'armchair_1_seat', approach: { x: 1.35, z: -0.35 }, position: { x: 2.15, z: -0.58 }, facing: -Math.PI / 2.4, height: 0.45 }],
       actions: ['Sit down', 'Move closer', 'Look at armchair', 'Stand up'],
+      assetId: 'furniture_armchair_v1',
     },
-    { id: 'lamp_1', name: 'floor lamp', kind: 'lamp', footprint: { x: -1.6, z: -2.4, w: 0.35, d: 0.35 }, height: 1.6, color: '#d8c7a0', blocking: true, actions: ['Move closer', 'Look at floor lamp'] },
+    { id: 'lamp_1', name: 'floor lamp', kind: 'lamp', footprint: { x: -1.6, z: -2.4, w: 0.35, d: 0.35 }, height: 1.6, color: '#d8c7a0', blocking: true, actions: ['Move closer', 'Look at floor lamp'], assetId: 'furniture_floor_lamp_v1' },
     { id: 'plant_1', name: 'plant', kind: 'plant', footprint: { x: -3.0, z: 2.4, w: 0.5, d: 0.5 }, height: 1.2, color: '#3f7a4a', blocking: true, actions: ['Move closer', 'Look at plant'] },
-    { id: 'shelf_1', name: 'bookshelf', kind: 'bookshelf', footprint: { x: -3.25, z: -0.5, w: 0.35, d: 1.6 }, height: 1.9, color: '#5b4636', blocking: true, actions: ['Move closer', 'Look at bookshelf'] },
+    { id: 'shelf_1', name: 'bookshelf', kind: 'bookshelf', footprint: { x: -3.25, z: -0.5, w: 0.35, d: 1.6 }, height: 1.9, color: '#5b4636', blocking: true, actions: ['Move closer', 'Look at bookshelf'], assetId: 'furniture_bookshelf_v1', modelYaw: Math.PI / 2 },
     { id: 'window_1', name: 'window', kind: 'window', footprint: { x: 0, z: 2.98, w: 2.4, d: 0.04 }, height: 1.5, color: '#bcd7ef', blocking: false, actions: ['Move closer', 'Look at window'] },
   ],
 };

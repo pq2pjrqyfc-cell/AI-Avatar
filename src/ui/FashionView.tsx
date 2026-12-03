@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { useApp } from '../state/store';
 import { uid, type Garment, type GarmentCategory, type Outfit } from '../engines/customization/types';
 import { stylistSuggestions, garmentPrompt } from '../engines/fashion/stylist';
+import { CHARACTER_ASSETS } from '../engines/assets/registry';
 
 const CATEGORIES: GarmentCategory[] = ['t-shirt', 'shirt', 'blouse', 'sweater', 'jacket', 'trousers', 'jeans', 'skirt', 'dress', 'shoes', 'accessory', 'sportswear', 'formal', 'casual'];
 const OCCASIONS = ['everyday', 'work', 'evening', 'sport', 'home', 'travel', 'party', 'formal'];
@@ -39,7 +40,18 @@ export default function FashionView() {
   return (
     <div className="page">
       <h2>Fashion Studio</h2>
-      <div className="notice">Garment 3D generation runs through Meshy and costs credits per item, so it is paused until spending is approved. Designs, wardrobe, outfits and the stylist work now; the character keeps her built-in outfit until garment assets exist.</div>
+      <div className="card">
+        <b>Wear a look</b>
+        <div className="row" style={{ marginTop: 8 }}>
+          {CHARACTER_ASSETS.map((a) => (
+            <button key={a.id} className={`chip ${character.appearance.modelId === a.id ? 'on' : ''}`}
+              onClick={() => void update(character.id, (c) => { c.appearance.modelId = a.id; }, { kind: 'wardrobe', summary: `Changed look to "${a.look?.outfit}"` })}>
+              {a.look?.outfit}
+            </button>
+          ))}
+        </div>
+        <p className="muted small">Each look is a complete Meshy 3D model (outfit + hair) of the same character. Single garments you design below are saved as designs; generating them as separate 3D pieces costs Meshy credits and needs approval.</p>
+      </div>
       <div className="tabs" style={{ margin: '10px 0' }}>
         {(['design', 'wardrobe', 'outfits', 'stylist'] as const).map((t) => <button key={t} className={`chip ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
       </div>

@@ -68,3 +68,24 @@ describe('performance', () => {
     expect(s.next).toBe('medium');
   });
 });
+
+describe('asset registry', async () => {
+  const { CHARACTER_ASSETS, FURNITURE_ASSETS, propAsset } = await import('../src/engines/assets/registry');
+  const { LIVING_ROOM } = await import('../src/engines/world/rooms');
+  it('every look shares the hero animations and has 3 LODs and a skin reference', () => {
+    const hero = CHARACTER_ASSETS[0];
+    expect(CHARACTER_ASSETS.length).toBeGreaterThanOrEqual(3);
+    for (const a of CHARACTER_ASSETS) {
+      expect(a.animations).toEqual(hero.animations);
+      expect(a.lods.map((l) => l.id)).toEqual(['mobile', 'high', 'ultra']);
+      expect(a.skinSource).toMatch(/^#[0-9a-f]{6}$/);
+      expect(a.look?.outfit).toBeTruthy();
+    }
+  });
+  it('room furniture references registered Meshy assets', () => {
+    const withAsset = LIVING_ROOM.objects.filter((o) => o.assetId);
+    expect(withAsset.length).toBe(5);
+    for (const o of withAsset) expect(propAsset(o.assetId)).toBeDefined();
+    expect(FURNITURE_ASSETS.every((f) => f.meshyTaskIds.refine.length > 10)).toBe(true);
+  });
+});

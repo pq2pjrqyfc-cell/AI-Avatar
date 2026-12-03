@@ -101,9 +101,10 @@ export function Avatar({ appearance, lod, position = [0, 0, 0], rotationY = 0, s
   useEffect(() => {
     const u = built.uniforms;
     u.uSkinTarget.value.copy(skinTargetColor(appearance.skinTone, appearance.skinLightness, appearance.undertone));
+    u.uSkinSource.value.set(asset.skinSource ?? '#d8ad92');
     u.uSkinAmount.value = 1;
     u.uFreckles.value = appearance.freckles / 100;
-  }, [built, appearance.skinTone, appearance.skinLightness, appearance.undertone, appearance.freckles]);
+  }, [built, appearance.skinTone, appearance.skinLightness, appearance.undertone, appearance.freckles, asset.skinSource]);
 
   useEffect(() => {
     if (ctrl.current) {
