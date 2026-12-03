@@ -1,0 +1,12 @@
+node_modules
+dist
+dev-dist
+meshy_output
+.netlify
+.env
+.env.*
+!.env.example
+*.log
+test-results
+playwright-report
+coverage
