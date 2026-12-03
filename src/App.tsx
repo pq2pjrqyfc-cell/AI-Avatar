@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { useApp, type Tab } from './state/store';
 import { Icon } from './ui/common';
 import { UpdatePrompt } from './ui/UpdatePrompt';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 
 const HomeView = lazy(() => import('./ui/HomeView'));
 const CreateView = lazy(() => import('./ui/CreateView'));
@@ -46,6 +47,7 @@ export default function App() {
     <div className="app">
       <TopBar />
       <main className="main">
+        <ErrorBoundary key={tab}>
         <Suspense fallback={<div className="boot">Loading…</div>}>
           {(needsCharacter || tab === 'create') && <CreateView />}
           {!needsCharacter && tab === 'home' && <HomeView />}
@@ -54,6 +56,7 @@ export default function App() {
           {!needsCharacter && tab === 'memory' && <MemoryView />}
           {tab === 'settings' && <SettingsView />}
         </Suspense>
+        </ErrorBoundary>
       </main>
       <nav className="nav" aria-label="Main">
         {TABS.map((t) => (

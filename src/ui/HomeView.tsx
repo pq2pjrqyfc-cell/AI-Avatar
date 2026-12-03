@@ -100,7 +100,6 @@ export default function HomeView() {
   // --- conversation lifecycle --------------------------------------------
   useEffect(() => {
     let alive = true;
-    void startConversation(character.id).then((c) => { if (alive) conv.current = c; });
     void aiAvailable().then((a) => alive && setAi(a));
     setMessages([]);
     proactiveCount.current = 0;
@@ -121,7 +120,8 @@ export default function HomeView() {
   // --- one conversation turn ---------------------------------------------
   const send = useCallback(async (raw: string) => {
     const text = raw.trim();
-    if (!text || !conv.current) return;
+    if (!text) return;
+    if (!conv.current) conv.current = await startConversation(charRef.current.id);
     // iOS only allows speech after a user gesture: prime the synthesiser.
     if (browserTts.available() && !primed) { primed = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
     interrupt();

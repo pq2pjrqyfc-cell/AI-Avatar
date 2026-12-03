@@ -4,7 +4,7 @@
  */
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { ContactShadows, OrbitControls, useProgress, Html } from '@react-three/drei';
+import { ContactShadows, OrbitControls, useProgress } from '@react-three/drei';
 import { LocalEnvironment } from './LocalEnvironment';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -31,12 +31,11 @@ interface Props {
 }
 
 function Loader() {
-  const { progress } = useProgress();
-  return (
-    <Html center>
-      <div className="loader" role="status">Loading 3D character… {progress.toFixed(0)}%</div>
-    </Html>
-  );
+  // DOM overlay outside the canvas (drei <Html> inside a suspending tree can
+  // break React's DOM bookkeeping when the scene unmounts mid-load).
+  const { active, progress } = useProgress();
+  if (!active) return null;
+  return <div className="loader scene-loader" role="status">Loading 3D character… {progress.toFixed(0)}%</div>;
 }
 
 /** Last known viewer (camera) position on the floor plane – used by "come closer". */
@@ -150,6 +149,8 @@ export function WorldScene(props: Props) {
   const appearance = props.appearanceOverride ?? character.appearance;
   useEffect(() => { /* keep */ }, []);
   return (
+    <>
+    <Loader />
     <Canvas
       shadows
       dpr={dpr}
@@ -163,7 +164,7 @@ export function WorldScene(props: Props) {
       </directionalLight>
       <directionalLight position={[-3, 2.5, -2]} intensity={0.7} color="#b9a8ff" />
       <pointLight position={[0, 2.2, 2.2]} intensity={0.6} color="#ffe2cf" />
-      <Suspense fallback={<Loader />}>
+      <Suspense fallback={null}>
         <LocalEnvironment intensity={0.55} />
         {studio || !room ? <StudioFloor /> : (
           <>
@@ -185,5 +186,6 @@ export function WorldScene(props: Props) {
       <CameraRig mode={camera} />
       <PerfMonitor show={!!props.showStats} />
     </Canvas>
+    </>
   );
 }

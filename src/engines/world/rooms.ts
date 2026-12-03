@@ -59,10 +59,10 @@ export const LIVING_ROOM: Room = {
   bounds: { minX: -3.5, minZ: -3, maxX: 3.5, maxZ: 3 },
   floor: '#8a6f55',
   walls: '#d9d3cb',
-  spawn: { x: 0, z: 0.6 },
+  spawn: { x: 0, z: 1.0 },
   objects: [
     sofa,
-    { id: 'table_1', name: 'coffee table', kind: 'coffee-table', footprint: { x: 0, z: -0.95, w: 1.1, d: 0.55 }, height: 0.42, color: '#5b4636', blocking: true, actions: ['Move closer', 'Look at coffee table'] },
+    { id: 'table_1', name: 'coffee table', kind: 'coffee-table', footprint: { x: 0, z: -0.5, w: 1.1, d: 0.55 }, height: 0.42, color: '#5b4636', blocking: true, actions: ['Move closer', 'Look at coffee table'] },
     {
       id: 'armchair_1', name: 'armchair', kind: 'armchair', footprint: { x: 2.2, z: -0.6, w: 0.85, d: 0.85, rot: -Math.PI / 2.4 }, height: 0.9, color: '#8b6f9c', blocking: true,
       seats: [{ id: 'armchair_1_seat', approach: { x: 1.35, z: -0.35 }, position: { x: 2.15, z: -0.58 }, facing: -Math.PI / 2.4, height: 0.45 }],

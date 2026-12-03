@@ -46,6 +46,13 @@ export async function executeWorldIntent(room: Room, a: WorldIntent, cameraPos?:
       const approach = c.sitApproach(seat);
       const path = g.findPath(here, approach.point);
       if (!path) return { ok: false, summary: `I can't find a way to the ${o.name}.` };
+      // The grid keeps a safety margin around furniture; the last short step
+      // goes exactly to the approach point so the sit clip starts in place.
+      const last = path[path.length - 1];
+      if (Math.hypot(last.x - approach.point.x, last.z - approach.point.z) > 0.02) {
+        if (Math.hypot(last.x - approach.point.x, last.z - approach.point.z) > 0.6) return { ok: false, summary: `There isn't enough room in front of the ${o.name}.` };
+        path.push(approach.point);
+      }
       c.walkPath(path, { approach: approach.point, position: seat.position, facing: seat.facing });
       const done = await waitFor(() => c.state === 'seated', 40000);
       return done ? { ok: true, summary: `Walked to the ${o.name} and sat down.` } : { ok: false, summary: `I tried to sit on the ${o.name} but didn't manage it.` };
